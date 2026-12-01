@@ -11,9 +11,16 @@ const getAllUsers = async () => {
     return rows;
 };
 
-const findByUsername = async (username) => {
-    const sql = 'SELECT id FROM users WHERE username = ?';
-    const [rows] = await db.execute(sql, [username]);
+const findByUsername = async (username, excludeId = null) => {
+    let sql = 'SELECT id FROM users WHERE username = ?';
+    const params = [username];
+
+    if (excludeId !== null) {
+        sql += ' AND id != ?';
+        params.push(excludeId);
+    }
+
+    const [rows] = await db.execute(sql, params);
     return rows[0] || null;
 };
 

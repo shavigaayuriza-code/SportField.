@@ -21,15 +21,19 @@ export function AuthProvider({ children }) {
     }
   };
 
-  const login = async (username, password = '') => {
+  const login = async (username, password = '', selectedRole = '') => {
     const cleanUser = username.trim();
 
     try {
       const res = await api.post('/auth/login', {
         username: cleanUser,
         password,
+        ...(selectedRole ? { role: selectedRole } : {}),
       });
       const { token, user: apiUser } = res.data;
+      if (selectedRole && apiUser.role !== selectedRole) {
+        throw new Error('Role yang dipilih tidak sesuai dengan akun ini');
+      }
       save(apiUser, token);
       window.dispatchEvent(new Event('sf:auth-changed'));
       recordAudit({
@@ -40,14 +44,17 @@ export function AuthProvider({ children }) {
       });
       return apiUser;
     } catch (err) {
-      // Jika backend merespons error kredensial (400/401), tampilkan pesan error asli
+      // Jika backend merespons error kredensial (400/401/403) atau role tidak sesuai
       if (err.response) {
         throw new Error(err.response.data?.message || 'Username atau password salah');
+      }
+      if (err.message && !err.isAxiosError) {
+        throw err;
       }
 
       // Fallback mode demo jika server backend belum dijalankan
       const key = cleanUser.toLowerCase();
-      const role = key === 'admin' || key === 'petugas' ? key : 'penyewa';
+      const role = selectedRole || (key === 'admin' || key === 'petugas' ? key : 'penyewa');
       const nama = { admin: 'Administrator', petugas: 'Petugas Lapangan' }[role] || cleanUser;
       const data = {
         nama,

@@ -47,7 +47,7 @@ const register = async (req, res) => {
 // LOGIN
 const login = async (req, res) => {
     try {
-        const { username, password } = req.body;
+        const { username, password, role } = req.body;
 
         if (!username || !password) {
             return res.status(400).json({
@@ -71,6 +71,12 @@ const login = async (req, res) => {
         if (!passwordMatch) {
             return res.status(401).json({
                 message: 'Username atau password salah'
+            });
+        }
+
+        if (role && user.role !== role) {
+            return res.status(403).json({
+                message: 'Role yang dipilih tidak sesuai dengan akun ini'
             });
         }
 

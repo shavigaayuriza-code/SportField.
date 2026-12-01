@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { usePengguna } from '../../context/PenggunaContext';
 import usePagination from '../../hooks/usePagination';
 import PageHeader from '../../components/ui/PageHeader';
@@ -13,7 +14,8 @@ const KOSONG = { nama: '', username: '', password: '', no_hp: '', role: '', stat
 const ROLE = { penyewa: 'Penyewa', petugas: 'Petugas', admin: 'Admin' };
 
 export default function ManajemenPengguna() {
-  const { penggunaList, addPengguna, updatePengguna, deletePengguna } = usePengguna();
+  const { user: currentUser } = useAuth();
+  const { penggunaList, addPengguna, updatePengguna, deletePengguna, syncUsers } = usePengguna();
   const [q, setQ] = useState('');
   const [fRole, setFRole] = useState('');
   const [fStatus, setFStatus] = useState('');
@@ -21,7 +23,12 @@ export default function ManajemenPengguna() {
   const [editId, setEditId] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  useEffect(() => {
+    syncUsers();
+  }, [syncUsers]);
 
   const rows = penggunaList
     .filter((u) => `${u.nama} ${u.username || u.email || ''}`.toLowerCase().includes(q.toLowerCase()))
@@ -30,6 +37,7 @@ export default function ManajemenPengguna() {
   const { page, setPage, totalPages, pageItems } = usePagination(rows, 8);
 
   const tutupModal = () => {
+    if (submitting) return;
     setModalOpen(false);
     setForm(KOSONG);
     setEditId(null);
@@ -59,38 +67,71 @@ export default function ManajemenPengguna() {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setError('');
+
+    const nama = form.nama.trim();
     const username = form.username.trim().toLowerCase();
-    if (!username) return setError('Username wajib diisi.');
+    const noHp = form.no_hp.trim();
+
+    if (!nama) return setError('Nama lengkap wajib diisi.');
+    if (nama.length > 100) return setError('Nama lengkap maksimal 100 karakter.');
+    if (username.length < 3 || username.length > 50 || !/^[a-z0-9._-]+$/.test(username)) {
+      return setError('Username harus 3-50 karakter (huruf, angka, titik, underscore, atau strip tanpa spasi).');
+    }
+    if (!editId && (!form.password || form.password.trim().length < 6)) {
+      return setError('Kata sandi wajib diisi minimal 6 karakter.');
+    }
+    if (editId && form.password && form.password.trim().length < 6) {
+      return setError('Kata sandi baru minimal 6 karakter.');
+    }
+    if (noHp && (noHp.length > 15 || !/^\+?\d{6,15}$/.test(noHp))) {
+      return setError('No. HP harus berupa 6-15 digit angka.');
+    }
     if (!form.role) return setError('Pilih role pengguna.');
     if (penggunaList.some((u) => u.id !== editId && (u.username || u.email || '').toLowerCase() === username)) {
       return setError('Username sudah terdaftar.');
     }
 
     const data = {
-      nama: form.nama.trim(),
+      nama,
       username,
       email: username,
       password: form.password,
-      no_hp: form.no_hp.trim(),
+      no_hp: noHp,
       role: form.role,
       status: form.status,
     };
 
+    setSubmitting(true);
     try {
       if (editId) await updatePengguna(editId, data);
       else await addPengguna(data);
-      tutupModal();
+      setModalOpen(false);
+      setForm(KOSONG);
+      setEditId(null);
+      setError('');
     } catch (err) {
       setError(err.message || 'Gagal menyimpan data pengguna.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const hapus = async (u) => {
+    if (currentUser?.id && Number(u.id) === Number(currentUser.id)) {
+      window.alert('Tidak dapat menghapus akun yang sedang login.');
+      return;
+    }
     if (!window.confirm(`Hapus pengguna "${u.nama}" (${u.username || u.email})?`)) return;
     try {
       await deletePengguna(u.id);
-      if (editId === u.id) tutupModal();
+      if (editId === u.id) {
+        setModalOpen(false);
+        setForm(KOSONG);
+        setEditId(null);
+        setError('');
+      }
     } catch (err) {
       window.alert(err.message || 'Pengguna tidak dapat dihapus (mungkin masih memiliki data booking atau audit log).');
     }
@@ -108,7 +149,9 @@ export default function ManajemenPengguna() {
       render: (u) => (
         <div className="row">
           <button type="button" className="link" onClick={() => edit(u)}>Edit</button>
-          <button type="button" className="link danger" onClick={() => hapus(u)}>Hapus</button>
+          {(!currentUser?.id || Number(u.id) !== Number(currentUser.id)) && (
+            <button type="button" className="link danger" onClick={() => hapus(u)}>Hapus</button>
+          )}
         </div>
       ),
     },
@@ -187,6 +230,7 @@ export default function ManajemenPengguna() {
             <input
               className="input"
               placeholder="Masukkan nama"
+              maxLength={100}
               value={form.nama}
               onChange={(e) => set('nama', e.target.value)}
               required
@@ -200,6 +244,8 @@ export default function ManajemenPengguna() {
                 className="input"
                 type="text"
                 placeholder="Contoh: budi123"
+                maxLength={50}
+                autoComplete="off"
                 value={form.username}
                 onChange={(e) => set('username', e.target.value)}
                 required
@@ -211,6 +257,7 @@ export default function ManajemenPengguna() {
                 className="input"
                 type="tel"
                 placeholder="08xxxxxxxxxx"
+                maxLength={15}
                 value={form.no_hp}
                 onChange={(e) => set('no_hp', e.target.value)}
               />
@@ -224,6 +271,7 @@ export default function ManajemenPengguna() {
               type="password"
               placeholder={editId ? 'Kosongkan jika tetap' : 'Minimal 6 karakter'}
               minLength={editId ? undefined : 6}
+              autoComplete="new-password"
               value={form.password}
               onChange={(e) => set('password', e.target.value)}
               required={!editId}
@@ -248,8 +296,10 @@ export default function ManajemenPengguna() {
           </div>
 
           <div className="form-actions">
-            <button type="button" className="btn" onClick={tutupModal}>Batal</button>
-            <button type="submit" className="btn btn-primary">Simpan</button>
+            <button type="button" className="btn" onClick={tutupModal} disabled={submitting}>Batal</button>
+            <button type="submit" className="btn btn-primary" disabled={submitting}>
+              {submitting ? 'Menyimpan...' : 'Simpan'}
+            </button>
           </div>
         </form>
       </Modal>

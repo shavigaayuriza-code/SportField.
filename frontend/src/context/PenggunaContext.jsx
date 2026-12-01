@@ -41,23 +41,29 @@ export function PenggunaProvider({ children }) {
   }, [syncUsers]);
 
   const addPengguna = async (d) => {
-    const username = (d.username || d.email || '').trim();
+    const { password, ...safeData } = d;
+    const username = (safeData.username || safeData.email || '').trim().toLowerCase();
+    const nama = (safeData.nama || '').trim();
+    const no_hp = safeData.no_hp ? String(safeData.no_hp).trim() : '';
+
     if (localStorage.getItem('sf_token')) {
       try {
         const res = await api.post('/users', {
-          nama: d.nama,
+          nama,
           username,
-          password: d.password || '123456',
-          role: d.role,
-          no_hp: d.no_hp || null,
+          password,
+          role: safeData.role,
+          no_hp: no_hp || null,
         });
         const newId = res.data?.id;
         setPenggunaList((p) => [
           ...p,
           {
-            ...d,
+            ...safeData,
+            nama,
             username,
             email: username,
+            no_hp,
             id: newId || (p.length ? Math.max(...p.map((x) => x.id)) + 1 : 1),
           },
         ]);
@@ -66,33 +72,39 @@ export function PenggunaProvider({ children }) {
         if (err.response) {
           throw new Error(err.response.data?.message || 'Gagal menambah pengguna ke database');
         }
+        throw new Error('Gagal terhubung ke server. Pastikan backend berjalan.');
       }
     }
     setPenggunaList((p) => [
       ...p,
-      { ...d, username, email: username, id: p.length ? Math.max(...p.map((x) => x.id)) + 1 : 1 },
+      { ...safeData, nama, username, email: username, no_hp, id: p.length ? Math.max(...p.map((x) => x.id)) + 1 : 1 },
     ]);
   };
 
   const updatePengguna = async (id, d) => {
-    const username = (d.username || d.email || '').trim();
+    const { password, ...safeData } = d;
+    const username = (safeData.username || safeData.email || '').trim().toLowerCase();
+    const nama = (safeData.nama || '').trim();
+    const no_hp = safeData.no_hp ? String(safeData.no_hp).trim() : '';
+
     if (localStorage.getItem('sf_token')) {
       try {
         await api.put(`/users/${id}`, {
-          nama: d.nama,
+          nama,
           username,
-          password: d.password || '',
-          role: d.role,
-          no_hp: d.no_hp || null,
+          password: password || '',
+          role: safeData.role,
+          no_hp: no_hp || null,
         });
       } catch (err) {
         if (err.response) {
           throw new Error(err.response.data?.message || 'Gagal memperbarui pengguna di database');
         }
+        throw new Error('Gagal terhubung ke server. Pastikan backend berjalan.');
       }
     }
     setPenggunaList((p) =>
-      p.map((x) => (x.id === id ? { ...x, ...d, username, email: username } : x))
+      p.map((x) => (x.id === id ? { ...x, ...safeData, nama, username, email: username, no_hp } : x))
     );
   };
 
@@ -104,6 +116,7 @@ export function PenggunaProvider({ children }) {
         if (err.response) {
           throw new Error(err.response.data?.message || 'Gagal menghapus pengguna di database');
         }
+        throw new Error('Gagal terhubung ke server. Pastikan backend berjalan.');
       }
     }
     setPenggunaList((p) => p.filter((x) => x.id !== id));
