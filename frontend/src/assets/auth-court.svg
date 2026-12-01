@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1100" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="skyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f2926" />
+      <stop offset="45%" stop-color="#115e59" />
+      <stop offset="100%" stop-color="#0d3b38" />
+    </linearGradient>
+    <linearGradient id="sunBeam" x1="0%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.32" />
+      <stop offset="55%" stop-color="#f97316" stop-opacity="0.10" />
+      <stop offset="100%" stop-color="#0f766e" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="courtSurface" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f766e" />
+      <stop offset="100%" stop-color="#134e4a" />
+    </linearGradient>
+    <linearGradient id="clayApron" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ea580c" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#9a3412" stop-opacity="0.92" />
+    </linearGradient>
+    <radialGradient id="glow" cx="75%" cy="22%" r="55%">
+      <stop offset="0%" stop-color="#fde68a" stop-opacity="0.35" />
+      <stop offset="60%" stop-color="#f97316" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#0f2926" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- Base atmospheric backdrop -->
+  <rect width="900" height="1100" fill="url(#skyGrad)" />
+  <rect width="900" height="1100" fill="url(#glow)" />
+
+  <!-- Architectural glass roof ribs -->
+  <g stroke="#ffffff" stroke-opacity="0.06" stroke-width="2">
+    <line x1="120" y1="0" x2="360" y2="540" />
+    <line x1="310" y1="0" x2="490" y2="540" />
+    <line x1="500" y1="0" x2="620" y2="540" />
+    <line x1="690" y1="0" x2="750" y2="540" />
+  </g>
+
+  <!-- Diagonal golden-hour sunlight beams -->
+  <polygon points="480,0 900,0 900,460 160,920 40,760" fill="url(#sunBeam)" />
+  <polygon points="680,0 900,0 900,220 340,780 240,680" fill="url(#sunBeam)" />
+
+  <!-- Perspective Court Apron (Terracotta Clay) -->
+  <polygon points="-40,760 540,420 980,680 420,1140" fill="url(#clayApron)" />
+
+  <!-- Main Indoor Court Surface (Deep Teal) -->
+  <polygon points="40,750 530,465 900,685 410,1045" fill="url(#courtSurface)" stroke="#f8fafc" stroke-opacity="0.75" stroke-width="3" />
+
+  <!-- Court Lines (Perspective) -->
+  <g fill="none" stroke="#f8fafc" stroke-opacity="0.82" stroke-width="2.5">
+    <!-- Center line -->
+    <line x1="285" y1="608" x2="655" y2="865" />
+    <!-- Center circle -->
+    <ellipse cx="470" cy="736" rx="92" ry="52" transform="rotate(-30 470 736)" />
+    <circle cx="470" cy="736" r="6" fill="#f8fafc" fill-opacity="0.85" />
+    <!-- Penalty / key box left -->
+    <polygon points="150,685 265,618 360,685 245,752" stroke-opacity="0.65" />
+    <!-- Penalty / key box right -->
+    <polygon points="625,842 740,775 825,832 710,899" stroke-opacity="0.65" />
+  </g>
+
+  <!-- Subtle architectural stadium seating tiers in background -->
+  <g fill="#ffffff" fill-opacity="0.04">
+    <polygon points="0,420 530,180 530,220 0,460" />
+    <polygon points="0,480 530,240 530,275 0,515" />
+    <polygon points="0,540 530,300 530,330 0,570" />
+  </g>
+</svg>
